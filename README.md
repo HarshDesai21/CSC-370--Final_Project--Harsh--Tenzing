@@ -63,7 +63,7 @@ Dhendup Dorji, no matter whose account made the commit.** Commits without
 Example commit message:
 
 ```
-[PAIR] Add grid demand zones for SF calls
+Add grid demand zones for SF calls [PAIR]
 ```
 
 To count commits per person, including paired ones:
