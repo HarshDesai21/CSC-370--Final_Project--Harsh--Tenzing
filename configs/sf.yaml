@@ -1,0 +1,10 @@
+city: sf
+place_name: "San Francisco, California, USA"
+socrata_domain: data.sfgov.org
+dataset_id: nuek-vuh3          # Fire Department Calls for Service (verify)
+train_years: [2023, 2024]
+test_years: [2025]
+grid_cell_m: 500                # demand zone size
+coverage_minutes: 8
+p_values: [10, 15, 20, 25, 30]
+stations_file: data/external/sf_stations.csv

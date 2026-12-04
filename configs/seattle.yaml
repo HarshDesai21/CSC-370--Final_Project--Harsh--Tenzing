@@ -1,0 +1,10 @@
+city: seattle
+place_name: "Seattle, Washington, USA"
+socrata_domain: data.seattle.gov
+dataset_id: kzjm-xkqj          # Seattle Real Time Fire 911 Calls (verify)
+train_years: [2023, 2024]
+test_years: [2025]
+grid_cell_m: 500
+coverage_minutes: 8
+p_values: [10, 15, 20, 25, 30]
+stations_file: data/external/seattle_stations.csv
