@@ -65,20 +65,3 @@ Example commit message:
 ```
 Add grid demand zones for SF calls [PAIR]
 ```
-
-To count commits per person, including paired ones:
-
-```bash
-git shortlog -sn                      # commits per account
-git log --oneline --grep="\[PAIR\]"   # commits done together
-```
-
-## Status
-
-- [ ] Data download and cleaning (next up)
-- [ ] Demand zones and candidate sites
-- [ ] Drive-time matrix
-- [ ] Methods
-- [ ] Simulation
-- [ ] Seattle
-- [ ] Map demo and report
