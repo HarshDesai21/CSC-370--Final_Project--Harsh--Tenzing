@@ -56,8 +56,7 @@ one machine while only one person's account makes the commit.
 
 **Any commit whose message contains the keyword `[PAIR]` was done together by
 both teammates and should be credited equally to Harsh Desai and Tenzing
-Dhendup Dorji, no matter whose account made the commit.** Commits without
-`[PAIR]` were done by the author shown on the commit.
+Dhendup Dorji.
 
 Example commit message:
 
