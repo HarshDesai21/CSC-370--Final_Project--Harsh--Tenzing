@@ -1,39 +1,111 @@
-"""Download 911 medical calls from a Socrata open data portal (DataSF, data.seattle.gov).
+"""Download 911 calls and station locations from a Socrata open data portal (DataSF).
 
-Start here. Pull a small sample first (limit=1000), look at the columns in
-notebooks/01_explore_calls.ipynb, then pull the full date range.
+Usage from scripts/01_download_data.py. Pull a sample first (--limit 1000), then the full range.
+Set SOCRATA_APP_TOKEN in your environment to avoid throttling (optional, free at the portal).
 """
 import io
+import os
+import re
+import time
 from pathlib import Path
 
 import pandas as pd
 import requests
 
-from emc.config import RAW
+from emc.config import EXTERNAL, RAW
+
+PAGE = 50_000  # rows per request; Socrata handles this fine
+
+# Unit-level columns we keep from nuek-vuh3 (SF). Everything else is dropped at download time.
+SF_CALL_COLUMNS = [
+    "incident_number", "call_number", "unit_id", "unit_type", "unit_sequence_in_call_dispatch",
+    "call_type", "call_type_group", "original_priority", "final_priority",
+    "received_dttm", "dispatch_dttm", "on_scene_dttm", "transport_dttm",
+    "call_final_disposition", "city", "station_area", "neighborhoods_analysis_boundaries",
+    "case_location",
+]
 
 
-def socrata_url(domain: str, dataset_id: str) -> str:
-    return f"https://{domain}/resource/{dataset_id}.csv"
+def socrata_url(domain: str, dataset_id: str, fmt: str = "csv") -> str:
+    return f"https://{domain}/resource/{dataset_id}.{fmt}"
 
 
-def download_calls(domain: str, dataset_id: str, start: str, end: str,
-                   where_extra: str = "", limit: int = 1000,
-                   out_name: str = "calls_sample.csv") -> Path:
-    """Download calls between `start` and `end` (ISO dates) and save to data/raw/.
+def _get(url: str, params: dict, tries: int = 4) -> requests.Response:
+    headers = {}
+    token = os.environ.get("SOCRATA_APP_TOKEN")
+    if token:
+        headers["X-App-Token"] = token
+    for i in range(tries):
+        try:
+            resp = requests.get(url, params=params, headers=headers, timeout=300)
+            resp.raise_for_status()
+            return resp
+        except requests.RequestException:
+            if i == tries - 1:
+                raise
+            time.sleep(2 ** (i + 1))
 
-    TODO:
-    - confirm the timestamp column name (SF: `received_dttm`) and the call type
-      column used to keep medical calls only (SF: `call_type_group` / `call_type`)
-    - page with $limit/$offset (Socrata caps one request) until no rows come back
-    - optional: use an app token in a SOCRATA_APP_TOKEN env var to avoid throttling
+
+def fetch_paged(domain: str, dataset_id: str, select: list[str] | None, where: str,
+                limit: int | None = None, order: str = ":id") -> pd.DataFrame:
+    """Return all rows matching `where`, paging with $limit/$offset. `limit` caps the total."""
+    url = socrata_url(domain, dataset_id)
+    frames, offset = [], 0
+    while True:
+        n = PAGE if limit is None else min(PAGE, limit - offset)
+        if n <= 0:
+            break
+        params = {"$where": where, "$order": order, "$limit": n, "$offset": offset}
+        if select:
+            params["$select"] = ",".join(select)
+        df = pd.read_csv(io.StringIO(_get(url, params).text), dtype=str)
+        if df.empty:
+            break
+        frames.append(df)
+        offset += len(df)
+        print(f"  fetched {offset:,} rows", flush=True)
+        if len(df) < n:
+            break
+    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(columns=select)
+
+
+def download_calls(cfg: dict, start: str, end: str, limit: int | None = None,
+                   out_name: str = "calls.csv") -> Path:
+    """Download unit-level medical call rows received in [start, end) and save to data/raw/.
+
+    `start`/`end` are ISO dates like "2023-01-01". Filtering on call type is done on the server
+    so we only pull medical incidents.
     """
-    where = f"received_dttm between '{start}' and '{end}'"
-    if where_extra:
-        where += f" AND {where_extra}"
-    params = {"$where": where, "$limit": limit}
-    resp = requests.get(socrata_url(domain, dataset_id), params=params, timeout=120)
-    resp.raise_for_status()
-    df = pd.read_csv(io.StringIO(resp.text))
+    c = cfg["columns"]
+    types = ", ".join(f"'{t}'" for t in cfg["medical_call_types"])
+    where = (f"{c['time']} >= '{start}' AND {c['time']} < '{end}' "
+             f"AND {c['call_type']} in ({types})")
+    select = SF_CALL_COLUMNS if cfg["city"] == "sf" else None
+    df = fetch_paged(cfg["socrata_domain"], cfg["dataset_id"], select, where, limit=limit)
     out = RAW / out_name
     df.to_csv(out, index=False)
     return out
+
+
+def download_sf_stations(cfg: dict, out_path: Path | None = None) -> Path:
+    """Build data/external/sf_stations.csv (station_id, name, address, lat, lon) from DataSF.
+
+    Keeps rows named "Fire Station #N" plus Station 49 (the ambulance deployment facility).
+    Station 51 (Presidio) is federal land and not in this dataset: add it by hand if needed.
+    """
+    where = "department_name = 'Fire Department'"
+    df = fetch_paged(cfg["socrata_domain"], cfg["stations_dataset_id"],
+                     ["common_name", "address", "latitude", "longitude"], where)
+    rows = []
+    for _, r in df.iterrows():
+        m = re.match(r"Fire Station #(\d+)", r["common_name"]) or re.match(r"Station (49)\b", r["common_name"])
+        if m:
+            rows.append({"station_id": int(m.group(1)), "name": r["common_name"].strip(),
+                         "address": r["address"], "lat": float(r["latitude"]),
+                         "lon": float(r["longitude"])})
+    st = (pd.DataFrame(rows).sort_values(["station_id", "name"])
+          .drop_duplicates("station_id").reset_index(drop=True))  # #7 is listed twice
+    out = out_path or EXTERNAL / "sf_stations.csv"
+    st.round({"lat": 6, "lon": 6}).to_csv(out, index=False)
+    return out
+
