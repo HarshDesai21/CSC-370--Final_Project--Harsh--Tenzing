@@ -1,4 +1,3 @@
-# CSC-370--Final_Project--Harsh--Tenzing
 # Every Minute Counts: Ambulance Placement as a Maximal Covering Location Problem
 
 Machine Reasoning final project. Harsh Desai and Tenzing Dhendup Dorji.
@@ -40,8 +39,8 @@ pip install -e .
 ## Pipeline (run in order)
 
 ```bash
-python scripts/01_download_data.py --city sf     # step 1: raw calls
-python scripts/02_build_demand.py  --city sf     # step 2: clean + grid demand zones
+python scripts/01_download_data.py --city sf     # step 1: download + clean calls, station list
+python scripts/02_build_demand.py  --city sf     # step 2: grid demand zones
 python scripts/03_build_travel_times.py --city sf  # step 3: OSMnx drive-time matrix
 python scripts/04_run_methods.py   --city sf --p 20
 python scripts/05_simulate.py      --city sf
@@ -63,5 +62,22 @@ Dhendup Dorji, no matter whose account made the commit.** Commits without
 Example commit message:
 
 ```
-Add grid demand zones for SF calls [PAIR]
+[PAIR] Add grid demand zones for SF calls
 ```
+
+To count commits per person, including paired ones:
+
+```bash
+git shortlog -sn                      # commits per account
+git log --oneline --grep="\[PAIR\]"   # commits done together
+```
+
+## Status
+
+- [x] Data download and cleaning (SF)
+- [ ] Demand zones and candidate sites
+- [ ] Drive-time matrix
+- [ ] Methods
+- [ ] Simulation
+- [ ] Seattle
+- [ ] Map demo and report
