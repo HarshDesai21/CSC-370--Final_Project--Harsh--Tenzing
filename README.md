@@ -65,13 +65,6 @@ Example commit message:
 [PAIR] Add grid demand zones for SF calls
 ```
 
-To count commits per person, including paired ones:
-
-```bash
-git shortlog -sn                      # commits per account
-git log --oneline --grep="\[PAIR\]"   # commits done together
-```
-
 ## Status
 
 - [x] Data download and cleaning (SF)
