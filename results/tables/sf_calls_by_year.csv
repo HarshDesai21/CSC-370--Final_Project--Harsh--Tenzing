@@ -1,0 +1,4 @@
+year,incidents,split,pct_life_threatening,pct_priority_3,median_first_amb_min,pct_amb_within_8min,pct_p3_amb_within_8min,pct_missing_amb_time
+2023,128627,train,58.3,49.6,10.93,28.6,46.0,13.5
+2024,129723,train,57.9,50.1,11.17,27.3,43.8,15.5
+2025,130704,test,59.8,48.8,11.23,26.6,43.3,15.5
