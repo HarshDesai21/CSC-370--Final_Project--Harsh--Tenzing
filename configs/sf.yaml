@@ -1,7 +1,22 @@
 city: sf
 place_name: "San Francisco, California, USA"
-socrata_domain: data.sfgov.org
-dataset_id: nuek-vuh3          # Fire Department Calls for Service (verify)
+
+# DataSF moved from data.sfgov.org to data.sf.gov in 2026 (old host 301-redirects).
+socrata_domain: data.sf.gov
+dataset_id: nuek-vuh3          # Fire Department and EMS Dispatched Calls for Service (checked 2026-12-04)
+stations_dataset_id: wt27-4jim # City-owned Facilities - Fire and Police (checked 2026-12-04)
+
+# Columns in nuek-vuh3. One row per responding UNIT, so cleaning collapses to one row per incident.
+columns:
+  time: received_dttm
+  call_type: call_type
+  incident: incident_number
+  location: case_location
+medical_call_types: ["Medical Incident"]   # add "Traffic Collision" to include crash calls
+
+# Loose city box (includes Treasure Island, excludes Daly City/Brisbane and the Farallones)
+bbox: {lat_min: 37.70, lat_max: 37.84, lon_min: -122.53, lon_max: -122.35}
+
 train_years: [2023, 2024]
 test_years: [2025]
 grid_cell_m: 500                # demand zone size
