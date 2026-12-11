@@ -1,0 +1,21 @@
+# core
+numpy
+pandas
+pyarrow
+requests
+pyyaml
+tqdm
+# geo
+geopandas
+shapely
+osmnx
+networkx
+scikit-learn    # OSMnx nearest-node lookup on lat/lon graphs
+folium
+# optimization
+scipy           # HiGHS MILP solver for the exact benchmark
+# analysis and plots
+matplotlib
+jupyter
+# tests
+pytest
