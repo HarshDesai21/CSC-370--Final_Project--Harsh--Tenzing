@@ -39,24 +39,51 @@ pip install -e .
 ## Pipeline (run in order)
 
 ```bash
-python scripts/01_download_data.py --city sf     # step 1: download + clean calls, station list
-python scripts/02_build_demand.py  --city sf     # step 2: grid demand zones
-python scripts/03_build_travel_times.py --city sf  # step 3: OSMnx drive-time matrix
-python scripts/04_run_methods.py   --city sf --p 20
+python scripts/01_download_data.py --city sf          # step 1: download + clean calls, station list (~5 min)
+python scripts/02_build_demand.py  --city sf          # step 2: 500 m demand zones + candidate sites (seconds)
+python scripts/03_build_travel_times.py --city sf     # step 3: OSMnx drive-time matrix (first run downloads the map)
+python scripts/04_run_methods.py   --city sf --quick --p 20   # step 4: quick check of every method (~1 min)
+python scripts/04_run_methods.py   --city sf --seeds 5        # step 4: full comparison for all p in the config
 python scripts/05_simulate.py      --city sf
 ```
 
 Train (fit demand) on 2023-2024 calls, test on 2025 calls.
 
+What each step makes:
+
+| Step | Output | What it is |
+|---|---|---|
+| 2 | `data/processed/sf_zones.csv` | one row per 500 m cell with calls: train/test counts, day/night split, neighborhood |
+| 2 | `data/processed/sf_candidates.csv` | 43 current stations (Fireboat HQ dropped) + one busy-zone site per 1 km block |
+| 3 | `data/interim/sf_drive_minutes.npy` | `minutes[site, zone]`, free-flow drive time over the OSM road network |
+| 3 | `results/tables/sf_drive_time_check.csv` | our drive time from each zone's home station vs. the real median first-unit time |
+| 4 | `results/tables/sf_methods.csv` | every method x objective x p x seed: train/test coverage, worst neighborhood, p90 time, runtime, evaluations |
+| 4 | `results/tables/sf_reference.csv` | current stations as the real-world reference |
+| 4 | `results/tables/sf_price_of_fairness.csv` | exact ILP coverage when every neighborhood must reach 50-90% |
+| 4 | `results/tables/sf_day_night.csv` | one fixed placement vs. separate day and night placements |
+| 4 | `results/tables/sf_traces.csv`, `sf_placements.json` | convergence curves and chosen sites, for plots and the map demo |
+
+Notes:
+- Methods live in `src/emc/methods/`: greedy, hill climbing (steepest swap, random restarts),
+  simulated annealing (geometric / linear / log cooling), genetic algorithm (repair keeps exactly
+  p sites), and an exact ILP benchmark. The ILP uses scipy's HiGHS solver (`scipy.optimize.milp`),
+  since PuLP 4 dropped its bundled CBC solver.
+- Two objectives: plain coverage, and coverage minus a penalty for each neighborhood under 80%
+  coverage (`fairness_lambda`, `fairness_min_level` in the config). The ILP instead uses a hard
+  per-neighborhood minimum, which gives the exact price of fairness.
+- If OpenStreetMap can't be reached, `03_build_travel_times.py --straight-line` writes a rough
+  crow-flies matrix so the later steps still run. Don't report numbers from it.
+- `python -m pytest` runs the toy tests (no internet needed).
+
 ## Contributions and commit convention
 
-This is a two-person project by **Harsh Desai** and **Tenzing Dhendup Dorji**.
-Much of the work is done together through pair programming, with both of us at
-one machine while only one person's account makes the commit.
+Just the two of us on this one: Harsh Desai and Tenzing Dhendup Dorji. We did a lot of it
+sitting together at one laptop, so a bunch of commits were made from one account even though
+we both wrote that code.
 
-**Any commit whose message contains the keyword `[PAIR]` was done together by
-both teammates and should be credited equally to Harsh Desai and Tenzing
-Dhendup Dorji.
+So here's how we marked it: if a commit message has `[PAIR]` in it, we did it together and it
+counts for both of us, Harsh and Tenzing, no matter whose account pushed it. Anything without
+`[PAIR]` was done by whoever shows up as the author.
 
 Example commit message:
 
@@ -67,9 +94,9 @@ Example commit message:
 ## Status
 
 - [x] Data download and cleaning (SF)
-- [ ] Demand zones and candidate sites
-- [ ] Drive-time matrix
-- [ ] Methods
+- [x] Demand zones and candidate sites
+- [x] Drive-time matrix
+- [x] Methods
 - [ ] Simulation
 - [ ] Seattle
 - [ ] Map demo and report
