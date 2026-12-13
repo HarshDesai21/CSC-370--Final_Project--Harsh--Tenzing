@@ -1,0 +1,7 @@
+placement,p,train_cov,test_cov,worst_nbhd_test,worst_nbhd,nbhd_below_min,test_mean_min,test_p90_min
+all 43 current stations,43,1.0,1.0,1.0,Bayview Hunters Point,0,1.3050579910185591,2.099069260615229
+best p current stations (ILP),10,1.0,1.0,1.0,Bayview Hunters Point,0,3.7503420859274947,5.074402885640492
+best p current stations (ILP),15,1.0,1.0,1.0,Bayview Hunters Point,0,3.1098768722505326,4.550997400433032
+best p current stations (ILP),20,1.0,1.0,1.0,Bayview Hunters Point,0,2.1800313720929667,3.5128315475018423
+best p current stations (ILP),25,1.0,1.0,1.0,Bayview Hunters Point,0,1.8739699733431483,3.2429876962417197
+best p current stations (ILP),30,1.0,1.0,1.0,Bayview Hunters Point,0,1.6975441872427768,2.701944484859809

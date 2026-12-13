@@ -1,0 +1,11 @@
+p,period,fixed_test_cov,period_test_cov,sites_moved
+10,day,1.0,1.0,4
+10,night,1.0,1.0,0
+15,day,1.0,1.0,4
+15,night,1.0,1.0,0
+20,day,1.0,1.0,3
+20,night,1.0,1.0,0
+25,day,1.0,1.0,3
+25,night,1.0,1.0,0
+30,day,1.0,1.0,3
+30,night,1.0,1.0,0
