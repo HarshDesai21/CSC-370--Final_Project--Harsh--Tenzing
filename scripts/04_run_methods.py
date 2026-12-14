@@ -2,8 +2,15 @@
 
     python scripts/04_run_methods.py --city sf --quick --p 20        # a few minutes
     python scripts/04_run_methods.py --city sf --seeds 5             # full run, all p in the config
+    python scripts/04_run_methods.py --city sf --seeds 5 --threshold 10   # sensitivity: 10-minute standard
 
 Placements are fit on train (2023-2024) calls and scored on test (2025) calls.
+
+Times are calibrated RESPONSE times from step 3 (delay + factor x drive time, fitted on
+train years), so "within 8 minutes" means call received -> on scene, like the real
+standard. `--drive-only` uses raw free-flow drive time instead (old behaviour).
+Runs with a non-default threshold or --drive-only get a suffix on every output file
+(e.g. sf_methods_t10.csv), so they never overwrite the main tables.
 
 Writes (results/tables/):
     sf_methods.csv            one row per (p, objective, method, seed): train/test coverage,
@@ -49,21 +56,39 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, default=3, help="runs per stochastic method")
     ap.add_argument("--quick", action="store_true", help="small budgets for a fast check")
     ap.add_argument("--skip-extras", action="store_true", help="only the method comparison table")
+    ap.add_argument("--threshold", type=float, help="coverage threshold in minutes (default: config)")
+    ap.add_argument("--drive-only", action="store_true",
+                    help="score raw drive time instead of calibrated response time")
     args = ap.parse_args()
     cfg = load_config(args.city)
-    sfx = "_sample" if args.sample else ""
+    thr = args.threshold if args.threshold is not None else cfg["coverage_minutes"]
+    base = "_sample" if args.sample else ""
+    sfx = base
+    if args.drive_only:
+        sfx += "_drive"
+    if thr != cfg["coverage_minutes"]:
+        sfx += f"_t{thr:g}"
     budget = "quick" if args.quick else "full"
     p_values = args.p or cfg["p_values"]
     lam, min_level = cfg.get("fairness_lambda", 1.0), cfg.get("fairness_min_level", 0.8)
 
-    zones = pd.read_csv(PROCESSED / f"{args.city}_zones{sfx}.csv")
-    sites = pd.read_csv(PROCESSED / f"{args.city}_candidates{sfx}.csv")
-    minutes = np.load(INTERIM / f"{args.city}_drive_minutes{sfx}.npy")
-    a = coverage_matrix(minutes, cfg["coverage_minutes"])
+    zones = pd.read_csv(PROCESSED / f"{args.city}_zones{base}.csv")
+    sites = pd.read_csv(PROCESSED / f"{args.city}_candidates{base}.csv")
+    resp_path = INTERIM / f"{args.city}_response_minutes{base}.npy"
+    if args.drive_only or cfg.get("response_model", "calibrated") == "drive":
+        minutes, kind = np.load(INTERIM / f"{args.city}_drive_minutes{base}.npy"), "drive time"
+    elif resp_path.exists():
+        minutes, kind = np.load(resp_path), "calibrated response time"
+    else:
+        raise SystemExit(f"{resp_path} not found: rerun scripts/03_build_travel_times.py "
+                         f"(or pass --drive-only)")
+    a = coverage_matrix(minutes, thr)
     w = zones["train_calls"].to_numpy(float)
     groups = zones["neighborhood"].to_numpy(object)
     stations = np.flatnonzero(sites["is_current_station"].to_numpy())
     print(f"{len(zones)} zones, {len(sites)} candidate sites, budget={budget}, p={p_values}")
+    print(f"scoring {kind} within {thr:g} min; best possible train coverage with every candidate "
+          f"open: {covered_demand(range(len(sites)), a, w):.3f}")
 
     rows, traces, placements = [], [], {}
     for p in p_values:
@@ -77,6 +102,7 @@ if __name__ == "__main__":
                     trace = []
                     r = run_method(method, obj, p, seed=seed, settings=budget, trace=trace)
                     row = {"p": p, "objective": objective, "method": method, "seed": seed,
+                           "times": kind, "threshold_min": thr,
                            "obj_score": r["score"], "runtime_s": r["runtime_s"], "evals": r["evals"],
                            **evaluate(r["selected"], a, minutes, zones, min_level)}
                     rows.append(row)
