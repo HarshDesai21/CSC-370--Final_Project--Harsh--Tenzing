@@ -40,3 +40,16 @@ def test_clean_calls():
     assert one.n_units == 2 and one.first_unit_min == 5 and one.first_amb_min == 9
     assert one.transported and one.split == "train"
     assert c.iloc[1].split == "test" and not c.iloc[1].transported
+
+
+def test_ambulance_busy_time():
+    """Busy time = first ambulance's on scene -> available; missing column gives NaN."""
+    bbox = {"lat_min": 37.70, "lat_max": 37.84, "lon_min": -122.53, "lon_max": -122.35}
+    raw = raw_rows()
+    c = clean_calls(raw, [2023, 2024], [2025], bbox=bbox, verbose=False)
+    assert c["amb_busy_min"].isna().all()          # old downloads have no available_dttm
+    raw["available_dttm"] = None
+    raw.loc[raw["unit_id"] == "M1", "available_dttm"] = "2023-03-01T11:09:00"
+    raw.loc[raw["unit_id"] == "E1", "available_dttm"] = "2023-03-01T10:20:00"   # engine: ignored
+    c = clean_calls(raw, [2023, 2024], [2025], bbox=bbox, verbose=False)
+    assert c.iloc[0].amb_busy_min == 60
