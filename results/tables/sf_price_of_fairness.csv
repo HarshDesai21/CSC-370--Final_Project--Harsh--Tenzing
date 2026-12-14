@@ -1,31 +1,37 @@
-p,min_level,feasible,status,train_cov,test_cov,worst_nbhd_test,worst_nbhd,nbhd_below_min,test_mean_min,test_p90_min
-10,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9149874201664409,0.9162764720284,0.0,Treasure Island,12.0,6.949713072573239,7.916776804684787
-10,0.5,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-10,0.6,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-10,0.7,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-10,0.8,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-10,0.9,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-15,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9804412618540739,0.9803219488309463,0.0,Lincoln Park,5.0,6.832991780579182,7.781850460929284
-15,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9737758854267466,0.9745608397600686,0.5984990619136961,Presidio,4.0,6.821315199123472,7.823361503753446
-15,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9696071221211535,0.9713933774023749,0.651031894934334,Presidio,4.0,6.759866653110033,7.828856857918542
-15,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9577511128314302,0.957728914187783,0.7634293845606546,Bernal Heights,4.0,6.8698321643745315,7.82604647021047
-15,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9450512870137411,0.9441333088505325,0.8001949317738791,Potrero Hill,0.0,6.984569009864489,7.864326562412373
-15,0.9,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
-20,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.544159153756288,7.512824757411249
-20,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.593243922933529,7.621494432013272
-20,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.672263123064316,7.654957028072753
-20,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.5588572935001315,7.523884480905348
-20,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.644433514451701,7.654957028072753
-20,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.55733687839867,7.5159615708341585
-25,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.54860200556517,7.575913376089726
-25,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.632200212183365,7.654957028072753
-25,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.581841904070299,7.609678425188147
-25,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.650032692447384,7.527099898601758
-25,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.658509140293696,7.654957028072753
-25,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.565044544461193,7.557305006428438
-30,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.484304570612951,7.574787587676237
-30,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.623952549853843,7.654957028072753
-30,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.449635878841958,7.606664704050516
-30,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.619025828516364,7.509414156904592
-30,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,0.9999923491247399,0.9795918367346939,Lincoln Park,0.0,6.577793425867178,7.552592416184343
-30,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.55731799516634,7.535614165039671
+p,min_level,feasible,status,mip_gap,train_cov,test_cov,worst_nbhd_test,worst_nbhd,nbhd_below_min,test_mean_min,test_p90_min
+10,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.694104896458293,0.6943157822254866,0.0,Treasure Island,11.0,6.668504099969559,8.311333982060733
+10,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.6845672537255661,0.6837962112865711,0.2301125703564728,Presidio,12.0,6.739698752125021,8.429028325002637
+10,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.6760379330365783,0.672758676092545,0.3146258503401361,Twin Peaks,14.0,6.814950220033078,8.44928694160383
+10,0.4,True,Time limit reached. (HiGHS Status 13: Time limit reached),0.007133712082167948,0.663905941552158,0.6636705839147998,0.35918367346938784,Lincoln Park,12.0,6.863989299038333,8.385038273184358
+10,0.5,False,Time limit reached. (HiGHS Status 13: model_status is Time limit reached; primal_status is None),,,,,,,,
+10,0.6,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,,
+15,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7372792723050126,0.7359216244338354,0.0,Treasure Island,8.0,6.3615186774746935,7.7698749439819
+15,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),7.586754871818148e-06,0.7334041029610994,0.7325609774758232,0.24591836734693884,Lincoln Park,7.0,6.419564700747135,7.755805508683116
+15,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7333955873814594,0.7327568398824825,0.3146258503401361,Twin Peaks,7.0,6.416713436439543,7.74887843074407
+15,0.4,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),3.695070708005315e-05,0.731801045093865,0.7310820632880402,0.36428571428571427,Lincoln Park,6.0,6.438153415535027,7.723609701899884
+15,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),9.145692048010388e-05,0.7266911167021484,0.7272761353898886,0.5035551206784085,Visitacion Valley,0.0,6.460902646065356,7.626995034002247
+15,0.6,True,Time limit reached. (HiGHS Status 13: Time limit reached),0.05946085268628742,0.6841877298238823,0.6829756549149223,0.5887755102040817,Lincoln Park,0.0,6.8268945297633605,7.844788800342657
+20,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7675697696922779,0.7658430499449136,0.0,Treasure Island,3.0,6.136511438120156,7.458566528278791
+20,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.765158505902845,0.7633936222303832,0.3377551020408164,Twin Peaks,2.0,6.142392803813363,7.512824757411249
+20,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.765158505902845,0.7633936222303832,0.3377551020408164,Twin Peaks,2.0,6.142392803813363,7.512824757411249
+20,0.4,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),3.9689901647059104e-05,0.7651168956841493,0.7635542906108458,0.4844277673545966,Presidio,2.0,6.163180429459443,7.436892196652774
+20,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),9.75371186285471e-05,0.762747629185214,0.7607548353531645,0.5263602251407131,Presidio,0.0,6.164132407336607,7.512824757411249
+20,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),9.938060152360581e-05,0.7599341977936908,0.7581259946137838,0.5887755102040817,Lincoln Park,0.0,6.204735801660621,7.512824757411249
+25,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7880888329785175,0.7872039111274329,0.0,Treasure Island,2.0,5.987995055629045,7.054285417086337
+25,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7877890458680085,0.7872804198800342,0.40497185741088176,Presidio,1.0,5.970718604858499,7.085152357097838
+25,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.7877890458680085,0.7872804198800342,0.40497185741088176,Presidio,1.0,5.970718604858499,7.085152357097838
+25,0.4,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),7.195821045490501e-05,0.7876630539965164,0.7870524237972826,0.4915572232645403,Presidio,1.0,5.972326815859345,7.093548079674729
+25,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),5.010251565764052e-05,0.7872208244629378,0.7863160270534949,0.524953095684803,Presidio,0.0,5.980861218749017,7.119484591611836
+25,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),3.855810447435973e-05,0.7846887942713373,0.7835360815277267,0.5887755102040817,Lincoln Park,0.0,5.999789482215049,7.126081253051362
+30,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8016497000193535,0.8008905618802792,0.4915572232645403,Presidio,1.0,5.873747790107916,6.90591356735804
+30,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8016497000193535,0.8008905618802792,0.4915572232645403,Presidio,1.0,5.873747790107916,6.90591356735804
+30,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8016497000193535,0.8008905618802792,0.4915572232645403,Presidio,1.0,5.873747790107916,6.90591356735804
+30,0.4,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8016497000193535,0.8008905618802792,0.4915572232645403,Presidio,1.0,5.873747790107916,6.90591356735804
+30,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),9.599875633958207e-05,0.801201470872847,0.8002069561757865,0.524953095684803,Presidio,0.0,5.877969972785594,6.936694559686348
+30,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),4.6607525693554344e-05,0.8004726146700213,0.7998496603011386,0.5887755102040817,Lincoln Park,0.0,5.8860100779273505,6.912558904169543
+43,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8211118637507258,0.820928204186559,0.4895872420262664,Presidio,1.0,5.6970612860058845,6.552011663557896
+43,0.2,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8211118637507258,0.820928204186559,0.4895872420262664,Presidio,1.0,5.6970612860058845,6.552011663557896
+43,0.3,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8211118637507258,0.820928204186559,0.4895872420262664,Presidio,1.0,5.6970612860058845,6.552011663557896
+43,0.4,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8211118637507258,0.820928204186559,0.4895872420262664,Presidio,1.0,5.6970612860058845,6.552011663557896
+43,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8210410296109929,0.8206722824091077,0.5948979591836735,Lincoln Park,0.0,5.701705836278653,6.566692752023231
+43,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.0,0.8210410296109929,0.8206722824091077,0.5948979591836735,Lincoln Park,0.0,5.701705836278653,6.566692752023231
