@@ -3,6 +3,7 @@
     python scripts/04_run_methods.py --city sf --quick --p 20        # a few minutes
     python scripts/04_run_methods.py --city sf --seeds 5             # full run, all p in the config
     python scripts/04_run_methods.py --city sf --seeds 5 --threshold 10   # sensitivity: 10-minute standard
+    python scripts/04_run_methods.py --city sf --extras-only     # keep sf_methods.csv, redo the rest
 
 Placements are fit on train (2023-2024) calls and scored on test (2025) calls.
 
@@ -54,6 +55,9 @@ def evaluate(sel, a, demand, minutes, zones, min_level):
     Coverage uses the demand rows (expected coverage over delay scenarios); mean and p90
     minutes use the median-delay response matrix per zone.
     """
+    if len(sel) == 0:   # e.g. a solver that found no placement
+        return {k: np.nan for k in ("train_cov", "test_cov", "worst_nbhd_test", "worst_nbhd",
+                                    "nbhd_below_min", "test_mean_min", "test_p90_min")}
     w_tr, w_te = demand["train_calls"].to_numpy(float), demand["test_calls"].to_numpy(float)
     gc = group_coverage(sel, a, w_te, demand["neighborhood"].to_numpy(object))
     stats = response_stats(sel, minutes, zones["test_calls"].to_numpy(float))
@@ -73,6 +77,9 @@ if __name__ == "__main__":
     ap.add_argument("--seeds", type=int, default=3, help="runs per stochastic method")
     ap.add_argument("--quick", action="store_true", help="small budgets for a fast check")
     ap.add_argument("--skip-extras", action="store_true", help="only the method comparison table")
+    ap.add_argument("--extras-only", action="store_true",
+                    help="keep the saved method comparison (sf_methods.csv, sf_traces.csv); only re-solve the "
+                         "exact ILP placements and redo the reference, price of fairness and day/night tables")
     ap.add_argument("--threshold", type=float, help="coverage threshold in minutes (default: config)")
     ap.add_argument("--drive-only", action="store_true",
                     help="score raw free-flow drive time (old behaviour)")
@@ -116,7 +123,19 @@ if __name__ == "__main__":
           f"open: {covered_demand(range(len(sites)), a, w):.3f}")
 
     rows, traces, placements = [], [], {}
-    for p in p_values:
+    out = RESULTS / "tables"
+    out.mkdir(parents=True, exist_ok=True)
+    if args.extras_only:
+        mpath = out / f"{args.city}_methods{sfx}.csv"
+        if not mpath.exists():
+            raise SystemExit(f"{mpath.name} not found: run without --extras-only first")
+        print(f"--extras-only: keeping {mpath.name}; re-solving the exact placements step 5 needs")
+        for p in p_values:
+            sel, _ = solve_ilp(a, w, p, time_limit=SETTINGS[budget]["ilp_time_limit"])
+            placements[f"coverage/p{p}/ilp/seed0"] = sites.loc[sel, "site_id"].tolist()
+            ev = evaluate(sel, a, demand, minutes, zones, min_level)
+            print(f"p={p:2d} coverage ilp train={ev['train_cov']:.3f} test={ev['test_cov']:.3f}")
+    for p in ([] if args.extras_only else p_values):
         for objective in args.objectives:
             for method in args.methods:
                 if method == "ilp" and objective == "fair":
@@ -139,20 +158,22 @@ if __name__ == "__main__":
                           f"train={row['train_cov']:.3f} test={row['test_cov']:.3f} "
                           f"worst={row['worst_nbhd_test']:.2f} {r['runtime_s']:6.1f}s")
 
-    out = RESULTS / "tables"
-    out.mkdir(parents=True, exist_ok=True)
-    df = pd.DataFrame(rows)
-    df.to_csv(out / f"{args.city}_methods{sfx}.csv", index=False)
-    pd.DataFrame(traces).to_csv(out / f"{args.city}_traces{sfx}.csv", index=False)
-    summary = df.groupby(["p", "objective", "method"])[
-        ["train_cov", "test_cov", "worst_nbhd_test", "test_p90_min", "runtime_s", "evals"]].mean()
-    print(summary.round(3).to_string())
+    if not args.extras_only:
+        df = pd.DataFrame(rows)
+        df.to_csv(out / f"{args.city}_methods{sfx}.csv", index=False)
+        pd.DataFrame(traces).to_csv(out / f"{args.city}_traces{sfx}.csv", index=False)
+        summary = df.groupby(["p", "objective", "method"])[
+            ["train_cov", "test_cov", "worst_nbhd_test", "test_p90_min", "runtime_s", "evals"]].mean()
+        print(summary.round(3).to_string())
 
     if not args.skip_extras:
         # current stations as a real-world reference
         ref = [{"placement": f"all {len(stations)} current stations", "p": len(stations),
                 **evaluate(list(stations), a, demand, minutes, zones, min_level)}]
         for p in p_values:
+            if p > len(stations):
+                print(f"best p current stations: skipping p={p} (only {len(stations)} stations)")
+                continue
             sel, _ = solve_ilp(a, w, p, time_limit=SETTINGS[budget]["ilp_time_limit"], allowed=stations)
             ref.append({"placement": "best p current stations (ILP)", "p": p,
                         **evaluate(sel, a, demand, minutes, zones, min_level)})
