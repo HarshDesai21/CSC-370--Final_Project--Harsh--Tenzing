@@ -12,9 +12,16 @@ delay and factor fitted on train-year (2023-2024) zones against the real median
 first-unit time of priority 3 calls (see emc/model/calibration.py). 2025 zones are only
 used to report how well the fit holds up.
 
+Because one median delay hides the spread (a quarter of real priority 3 calls take over
+8 minutes), step 4 scores EXPECTED coverage: 20 equally likely delays taken from the real
+train-year calls, so a call counts by its chance of being reached in time. This script
+checks that idea by comparing the current stations' expected coverage to the real share
+of priority 3 calls reached within the threshold, for 2023-24 and for 2025.
+
 Writes:
     data/interim/sf_drive_minutes.npy        free-flow drive minutes[site, zone]
-    data/interim/sf_response_minutes.npy     calibrated response minutes[site, zone] (step 4 uses this)
+    data/interim/sf_response_minutes.npy     median-delay response minutes[site, zone] (for mean/p90 times)
+    data/interim/sf_delay_model.npz          20 delay scenarios + factor (step 4 coverage uses this)
     data/processed/sf_snap.csv               snapped OSM node and snap distance per site/zone
     results/tables/sf_drive_time_check.csv   per zone: home-station drive time, calibrated response
                                              time, real median first-unit / first-ambulance times
@@ -26,7 +33,10 @@ import numpy as np
 import pandas as pd
 
 from emc.config import INTERIM, PROCESSED, RESULTS, load_config
-from emc.model.calibration import apply_response_model, calibration_table, fit_response_model, score_fit
+from emc.data.demand import to_xy
+from emc.model.calibration import (apply_response_model, calibration_table, delay_scenarios,
+                                   fit_response_model, scenario_rows, score_fit)
+from emc.model.coverage import covered_demand
 from emc.model.travel_time import drive_time_matrix, load_drive_graph, straight_line_minutes
 
 
@@ -54,6 +64,18 @@ def check_against_real(zones, sites, minutes):
             row[col] = z.get(col, np.nan)
         rows.append(row)
     return pd.DataFrame(rows)
+
+
+def call_residuals(calls, zones, check, cfg, factor, split, target_col):
+    """Per priority 3 call: real time - factor * drive time from its zone's home station."""
+    c = calls[calls["split"].eq(split) & pd.to_numeric(calls["priority"], errors="coerce").eq(3)]
+    c = c.dropna(subset=["lat", "lon", target_col])
+    x, y = to_xy(c["lat"], c["lon"], cfg["bbox"]["lat_min"], cfg["bbox"]["lon_min"])
+    key = pd.DataFrame({"row": np.floor(y / cfg["grid_cell_m"]).astype(int),
+                        "col": np.floor(x / cfg["grid_cell_m"]).astype(int)})
+    zid = key.merge(zones[["row", "col", "zone_id"]], how="left", on=["row", "col"])["zone_id"]
+    drive = zid.map(check.set_index("zone_id")["modeled_drive_min"]).to_numpy(float)
+    return c[target_col].to_numpy(float) - factor * drive
 
 
 def share_within(minutes, w, thr):
@@ -145,8 +167,33 @@ if __name__ == "__main__":
     np.save(rpath, resp)
     print("saved", rpath)
     cov_any, cov_st = share_within(resp, w, thr), share_within(resp[st], w, thr)
-    print(f"RESPONSE time: calls within {thr} min of ANY candidate {cov_any:.1%}, "
+    print(f"MEDIAN-delay response time: calls within {thr} min of ANY candidate {cov_any:.1%}, "
           f"of ANY current station {cov_st:.1%}")
+
+    # --- expected coverage: delay scenarios from call-level residuals (train years only) -----
+    k = cfg.get("delay_scenarios", 20)
+    sfx_calls = "_sample" if args.sample else ""
+    calls = pd.read_parquet(INTERIM / f"{args.city}_calls_clean{sfx_calls}.parquet")
+    target_call_col = "first_unit_min" if target == "first_unit" else "first_amb_min"
+    resid = call_residuals(calls, zones, check, cfg, model["factor"], "train", target_call_col)
+    delays = delay_scenarios(resid, k=k)
+    np.savez(INTERIM / f"{args.city}_delay_model{suffix}.npz", delays=delays, factor=model["factor"])
+    print(f"delay scenarios: {k} from {np.isfinite(resid).sum():,} train calls; "
+          f"median {np.median(delays):.2f} min, 10-90% {np.quantile(delays, 0.1):.2f}-"
+          f"{np.quantile(delays, 0.9):.2f} min")
+    a_s, zi, frac = scenario_rows(minutes, delays, model["factor"], thr)
+    st_idx = np.flatnonzero(st)
+    exp_cov = {}
+    for split in ("train", "test"):
+        wp3 = zones[f"{split}_p3"].to_numpy(float)[zi] * frac
+        exp_cov[split] = covered_demand(st_idx, a_s, wp3)
+        c = calls[calls["split"].eq(split) & pd.to_numeric(calls["priority"], errors="coerce").eq(3)]
+        real = (c[target_call_col].dropna() <= thr).mean()
+        exp_cov[f"real_{split}"] = real
+        print(f"  {split}: expected P3 coverage of the current stations {exp_cov[split]:.1%}, "
+              f"real share of P3 calls within {thr} min {real:.1%}")
+    exp_any = covered_demand(range(len(sites)), a_s, zones["train_calls"].to_numpy(float)[zi] * frac)
+    print(f"EXPECTED coverage with every candidate open: {exp_any:.1%}")
 
     check["calibrated_response_min"] = apply_response_model(check["modeled_drive_min"],
                                                             model["delay"], model["factor"])
@@ -160,7 +207,13 @@ if __name__ == "__main__":
                            "drive_cov_any_candidate": share_within(minutes, w, thr),
                            "drive_cov_current_stations": share_within(minutes[st], w, thr),
                            "response_cov_any_candidate": cov_any,
-                           "response_cov_current_stations": cov_st}])
+                           "response_cov_current_stations": cov_st,
+                           "delay_scenarios": k, "delay_median": float(np.median(delays)),
+                           "expected_cov_any_candidate": exp_any,
+                           "expected_p3_cov_current_stations_train": exp_cov["train"],
+                           "real_p3_share_within_train": exp_cov["real_train"],
+                           "expected_p3_cov_current_stations_test": exp_cov["test"],
+                           "real_p3_share_within_test": exp_cov["real_test"]}])
     path = tables / f"{args.city}_response_calibration{suffix}.csv"
     calib.to_csv(path, index=False)
     print("saved", path)
