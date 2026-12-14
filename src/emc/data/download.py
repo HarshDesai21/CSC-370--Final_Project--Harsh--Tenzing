@@ -20,7 +20,7 @@ PAGE = 50_000  # rows per request; Socrata handles this fine
 SF_CALL_COLUMNS = [
     "incident_number", "call_number", "unit_id", "unit_type", "unit_sequence_in_call_dispatch",
     "call_type", "call_type_group", "original_priority", "final_priority",
-    "received_dttm", "dispatch_dttm", "on_scene_dttm", "transport_dttm",
+    "received_dttm", "dispatch_dttm", "on_scene_dttm", "transport_dttm", "available_dttm",
     "call_final_disposition", "city", "station_area", "neighborhoods_analysis_boundaries",
     "case_location",
 ]
@@ -87,11 +87,21 @@ def download_calls(cfg: dict, start: str, end: str, limit: int | None = None,
     return out
 
 
+# Stations missing from the city facilities dataset. Station 51 is Building 218 on Lincoln
+# Blvd at the Presidio Main Post (coordinates read off the map, good to ~100 m, well inside
+# one 500 m zone). Without it the Presidio has no nearby candidate site at all.
+EXTRA_STATIONS = [
+    {"station_id": 51, "name": "Fire Station #51 (Presidio)", "address": "218 LINCOLN BLVD",
+     "lat": 37.8016, "lon": -122.4554},
+]
+
+
 def download_sf_stations(cfg: dict, out_path: Path | None = None) -> Path:
     """Build data/external/sf_stations.csv (station_id, name, address, lat, lon) from DataSF.
 
     Keeps rows named "Fire Station #N" plus Station 49 (the ambulance deployment facility).
-    Station 51 (Presidio) is federal land and not in this dataset: add it by hand if needed.
+    Station 51 (Presidio) is on federal land and not in this dataset, so it is added from
+    EXTRA_STATIONS below.
     """
     where = "department_name = 'Fire Department'"
     df = fetch_paged(cfg["socrata_domain"], cfg["stations_dataset_id"],
@@ -103,9 +113,9 @@ def download_sf_stations(cfg: dict, out_path: Path | None = None) -> Path:
             rows.append({"station_id": int(m.group(1)), "name": r["common_name"].strip(),
                          "address": r["address"], "lat": float(r["latitude"]),
                          "lon": float(r["longitude"])})
+    rows += [r for r in EXTRA_STATIONS if r["station_id"] not in {x["station_id"] for x in rows}]
     st = (pd.DataFrame(rows).sort_values(["station_id", "name"])
           .drop_duplicates("station_id").reset_index(drop=True))  # #7 is listed twice
     out = out_path or EXTERNAL / "sf_stations.csv"
     st.round({"lat": 6, "lon": 6}).to_csv(out, index=False)
     return out
-
