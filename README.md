@@ -57,12 +57,13 @@ What each step makes:
 | 2 | `data/processed/sf_zones.csv` | one row per 500 m cell with calls: train/test counts, day/night split, neighborhood |
 | 2 | `data/processed/sf_candidates.csv` | 43 current stations (Fireboat HQ dropped) + one busy-zone site per 1 km block |
 | 3 | `data/interim/sf_drive_minutes.npy` | `minutes[site, zone]`, free-flow drive time over the OSM road network |
-| 3 | `data/interim/sf_response_minutes.npy` | `minutes[site, zone]` as response time: fitted delay + factor x drive time (step 4 uses this) |
+| 3 | `data/interim/sf_response_minutes.npy` | `minutes[site, zone]` as response time with the median delay (step 4 mean/p90 times) |
+| 3 | `data/interim/sf_delay_model.npz` | 20 delay scenarios from real calls + the fitted factor (step 4 coverage) |
 | 3 | `results/tables/sf_drive_time_check.csv` | per zone: drive time from its home station, calibrated response time, real median first-unit and first-ambulance times |
-| 3 | `results/tables/sf_response_calibration.csv` | fitted delay and factor, train/test error, coverage with drive vs. response times |
+| 3 | `results/tables/sf_response_calibration.csv` | fitted delay and factor, train/test error, modeled vs. real coverage of the current stations |
 | 4 | `results/tables/sf_methods.csv` | every method x objective x p x seed: train/test coverage, worst neighborhood, p90 time, runtime, evaluations |
 | 4 | `results/tables/sf_reference.csv` | current stations as the real-world reference |
-| 4 | `results/tables/sf_price_of_fairness.csv` | exact ILP coverage when every neighborhood must reach 50-90% |
+| 4 | `results/tables/sf_price_of_fairness.csv` | exact ILP coverage when every neighborhood must reach 20-60% |
 | 4 | `results/tables/sf_day_night.csv` | one fixed placement vs. separate day and night placements |
 | 4 | `results/tables/sf_traces.csv`, `sf_placements.json` | convergence curves and chosen sites, for plots and the map demo |
 
@@ -79,11 +80,21 @@ Notes:
   SF first-unit times run about 5 minutes longer than our drive times). Step 3 therefore fits
   `response = delay + factor x drive` on 2023-2024 zones (median real first-unit time for
   priority 3 calls, weighted least absolute error, factor >= 1) and checks it on 2025 zones.
-  Step 4 scores those response times. `--drive-only` in step 4 gives the old drive-time numbers,
-  and `calibration_target: first_amb` in the config fits to first-ambulance times instead.
+- Expected coverage: one median delay per zone still hides the spread (about a quarter of
+  real priority 3 calls take over 8 minutes), so it called ~99% of the city covered. Step 3
+  keeps 20 equally likely delays taken from the real 2023-2024 calls, and step 4 scores the
+  expected share of calls reached within 8 minutes over those scenarios. Each (zone, scenario)
+  becomes one more demand row, so every method and the ILP run unchanged. Check: step 3
+  prints the current stations' expected coverage next to the real share of priority 3 calls
+  reached in 8 minutes, for 2023-24 and for 2025.
+- Other options: `coverage_model: median` (one median delay) or `--drive-only` in step 4
+  (old drive-time numbers); `calibration_target: first_amb` fits to first-ambulance times.
   We fit to the first unit on purpose: it measures an idle vehicle driving from a nearby
   station, which is what a static placement assumes; ambulances being busy is what the step 5
   simulation is for.
+- Fairness levels are lower than in the proposal (penalty floor 50%, price of fairness
+  20-60%) because expected coverage tops out near 85% even with every candidate open. Exact
+  solves with a floor are capped at 120 s each; the table keeps the status and MIP gap.
 - `03_build_travel_times.py --reuse` skips the road network and only redoes the calibration.
 - If OpenStreetMap can't be reached, `03_build_travel_times.py --straight-line` writes a rough
   crow-flies matrix so the later steps still run. Don't report numbers from it.
