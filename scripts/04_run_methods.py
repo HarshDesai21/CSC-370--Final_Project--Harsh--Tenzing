@@ -6,9 +6,11 @@
 
 Placements are fit on train (2023-2024) calls and scored on test (2025) calls.
 
-Times are calibrated RESPONSE times from step 3 (delay + factor x drive time, fitted on
-train years), so "within 8 minutes" means call received -> on scene, like the real
-standard. `--drive-only` uses raw free-flow drive time instead (old behaviour).
+Coverage is EXPECTED coverage of response time (call received -> on scene): step 3 fits
+response = delay + factor x drive on train years and keeps 20 equally likely delays from the
+real 2023-2024 calls; a call counts by the share of delay scenarios in which the nearest
+open site reaches it within the threshold. `coverage_model: median` in the config uses one
+median delay instead, and `--drive-only` uses raw free-flow drive time (old behaviour).
 Runs with a non-default threshold or --drive-only get a suffix on every output file
 (e.g. sf_methods_t10.csv), so they never overwrite the main tables.
 
@@ -32,14 +34,29 @@ from emc.methods.greedy import greedy
 from emc.methods.hill_climbing import hill_climbing
 from emc.methods.ilp import solve_ilp
 from emc.methods.runner import METHODS, SETTINGS, STOCHASTIC, run_method
+from emc.model.calibration import scenario_rows
 from emc.model.coverage import Objective, coverage_matrix, covered_demand, group_coverage, response_stats
 
+WEIGHT_COLS = ["train_calls", "test_calls", "train_day", "train_night", "test_day", "test_night"]
 
-def evaluate(sel, a, minutes, zones, min_level):
-    """Train/test coverage, neighborhood fairness and drive-time stats for one placement."""
-    w_tr, w_te = zones["train_calls"].to_numpy(float), zones["test_calls"].to_numpy(float)
-    gc = group_coverage(sel, a, w_te, zones["neighborhood"].to_numpy(object))
-    stats = response_stats(sel, minutes, w_te)
+
+def demand_rows(zones, zone_idx, frac):
+    """One row per (zone, scenario group): zone columns copied, call counts scaled by frac."""
+    rows = zones.iloc[zone_idx].reset_index(drop=True)
+    for c in WEIGHT_COLS:
+        rows[c] = rows[c].to_numpy(float) * frac
+    return rows
+
+
+def evaluate(sel, a, demand, minutes, zones, min_level):
+    """Train/test coverage, neighborhood fairness and response-time stats for one placement.
+
+    Coverage uses the demand rows (expected coverage over delay scenarios); mean and p90
+    minutes use the median-delay response matrix per zone.
+    """
+    w_tr, w_te = demand["train_calls"].to_numpy(float), demand["test_calls"].to_numpy(float)
+    gc = group_coverage(sel, a, w_te, demand["neighborhood"].to_numpy(object))
+    stats = response_stats(sel, minutes, zones["test_calls"].to_numpy(float))
     return {"train_cov": covered_demand(sel, a, w_tr), "test_cov": covered_demand(sel, a, w_te),
             "worst_nbhd_test": min(gc.values()), "worst_nbhd": min(gc, key=gc.get),
             "nbhd_below_min": sum(v < min_level for v in gc.values()),
@@ -58,7 +75,7 @@ if __name__ == "__main__":
     ap.add_argument("--skip-extras", action="store_true", help="only the method comparison table")
     ap.add_argument("--threshold", type=float, help="coverage threshold in minutes (default: config)")
     ap.add_argument("--drive-only", action="store_true",
-                    help="score raw drive time instead of calibrated response time")
+                    help="score raw free-flow drive time (old behaviour)")
     args = ap.parse_args()
     cfg = load_config(args.city)
     thr = args.threshold if args.threshold is not None else cfg["coverage_minutes"]
@@ -75,16 +92,24 @@ if __name__ == "__main__":
     zones = pd.read_csv(PROCESSED / f"{args.city}_zones{base}.csv")
     sites = pd.read_csv(PROCESSED / f"{args.city}_candidates{base}.csv")
     resp_path = INTERIM / f"{args.city}_response_minutes{base}.npy"
-    if args.drive_only or cfg.get("response_model", "calibrated") == "drive":
-        minutes, kind = np.load(INTERIM / f"{args.city}_drive_minutes{base}.npy"), "drive time"
-    elif resp_path.exists():
-        minutes, kind = np.load(resp_path), "calibrated response time"
+    delay_path = INTERIM / f"{args.city}_delay_model{base}.npz"
+    mode = "drive" if args.drive_only else cfg.get("coverage_model", "expected")
+    drive = np.load(INTERIM / f"{args.city}_drive_minutes{base}.npy")
+    if mode != "drive" and not (resp_path.exists() and delay_path.exists()):
+        raise SystemExit(f"{delay_path.name} / {resp_path.name} not found: rerun "
+                         f"scripts/03_build_travel_times.py (or pass --drive-only)")
+    if mode == "expected":
+        dm = np.load(delay_path)
+        a, zi, frac = scenario_rows(drive, dm["delays"], float(dm["factor"]), thr)
+        minutes = np.load(resp_path)
+        kind = f"expected coverage over {len(dm['delays'])} real delay scenarios"
     else:
-        raise SystemExit(f"{resp_path} not found: rerun scripts/03_build_travel_times.py "
-                         f"(or pass --drive-only)")
-    a = coverage_matrix(minutes, thr)
-    w = zones["train_calls"].to_numpy(float)
-    groups = zones["neighborhood"].to_numpy(object)
+        minutes = drive if mode == "drive" else np.load(resp_path)
+        kind = "drive time" if mode == "drive" else "median-delay response time"
+        a, zi, frac = coverage_matrix(minutes, thr), np.arange(len(zones)), np.ones(len(zones))
+    demand = demand_rows(zones, zi, frac)
+    w = demand["train_calls"].to_numpy(float)
+    groups = demand["neighborhood"].to_numpy(object)
     stations = np.flatnonzero(sites["is_current_station"].to_numpy())
     print(f"{len(zones)} zones, {len(sites)} candidate sites, budget={budget}, p={p_values}")
     print(f"scoring {kind} within {thr:g} min; best possible train coverage with every candidate "
@@ -104,7 +129,7 @@ if __name__ == "__main__":
                     row = {"p": p, "objective": objective, "method": method, "seed": seed,
                            "times": kind, "threshold_min": thr,
                            "obj_score": r["score"], "runtime_s": r["runtime_s"], "evals": r["evals"],
-                           **evaluate(r["selected"], a, minutes, zones, min_level)}
+                           **evaluate(r["selected"], a, demand, minutes, zones, min_level)}
                     rows.append(row)
                     traces += [{"p": p, "objective": objective, "method": method, "seed": seed,
                                 "evals": e, "best": b} for e, b in trace]
@@ -126,34 +151,40 @@ if __name__ == "__main__":
     if not args.skip_extras:
         # current stations as a real-world reference
         ref = [{"placement": f"all {len(stations)} current stations", "p": len(stations),
-                **evaluate(list(stations), a, minutes, zones, min_level)}]
+                **evaluate(list(stations), a, demand, minutes, zones, min_level)}]
         for p in p_values:
             sel, _ = solve_ilp(a, w, p, time_limit=SETTINGS[budget]["ilp_time_limit"], allowed=stations)
             ref.append({"placement": "best p current stations (ILP)", "p": p,
-                        **evaluate(sel, a, minutes, zones, min_level)})
+                        **evaluate(sel, a, demand, minutes, zones, min_level)})
             placements[f"reference/p{p}/stations_ilp"] = sites.loc[sel, "site_id"].tolist()
         pd.DataFrame(ref).to_csv(out / f"{args.city}_reference{sfx}.csv", index=False)
         print(pd.DataFrame(ref)[["placement", "p", "test_cov", "worst_nbhd_test"]].round(3).to_string())
 
         # price of fairness: exact ILP with a hard minimum per neighborhood
         pof = []
+        # floors near the feasibility edge are hard for the exact solver; cap each solve and
+        # keep the best placement found (the table records the status and MIP gap)
+        pof_limit = min(SETTINGS[budget]["ilp_time_limit"], cfg.get("price_of_fairness_time_limit", 120))
         for p in p_values:
             for level in cfg.get("price_of_fairness_levels", [0.0, 0.8]):
                 info = {}
-                sel, cov = solve_ilp(a, w, p, time_limit=SETTINGS[budget]["ilp_time_limit"],
+                sel, cov = solve_ilp(a, w, p, time_limit=pof_limit,
                                      groups=groups, min_level=level or None, status_out=info)
-                row = {"p": p, "min_level": level, "feasible": bool(sel), "status": info.get("status")}
+                row = {"p": p, "min_level": level, "feasible": bool(sel), "status": info.get("status"),
+                       "mip_gap": info.get("gap")}
                 if sel:
-                    row.update(evaluate(sel, a, minutes, zones, min_level))
+                    row.update(evaluate(sel, a, demand, minutes, zones, min_level))
                     placements[f"price_of_fairness/p{p}/min{level}"] = sites.loc[sel, "site_id"].tolist()
                 pof.append(row)
                 print(f"price of fairness p={p} min_level={level}: "
-                      + (f"train coverage {row['train_cov']:.3f}" if sel else "infeasible"))
+                      + (f"train coverage {row['train_cov']:.3f}" if sel else
+                         "time limit, no solution" if "time limit" in str(row["status"]).lower()
+                         else "infeasible"))
         pd.DataFrame(pof).to_csv(out / f"{args.city}_price_of_fairness{sfx}.csv", index=False)
 
         # day vs night: is one fixed placement worse than switching by time of day?
         dn = []
-        cols = {k: zones[k].to_numpy(float) for k in ("train_day", "train_night", "test_day", "test_night")}
+        cols = {k: demand[k].to_numpy(float) for k in ("train_day", "train_night", "test_day", "test_night")}
         for p in p_values:
             fixed, _ = greedy(a, w, p)
             fixed, _ = hill_climbing(a, w, p, restarts=SETTINGS[budget]["hc_restarts"], init=fixed)
