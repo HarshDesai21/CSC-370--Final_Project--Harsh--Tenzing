@@ -79,3 +79,46 @@ def calibration_table(check: pd.DataFrame, real_col: str, calls_col: str = "trai
         return check.iloc[:0]
     keep = (check[calls_col].fillna(0) >= min_calls) & check[real_col].notna()
     return check[keep & np.isfinite(check["modeled_drive_min"])]
+
+
+# --- expected coverage: delay scenarios ---------------------------------------------------
+# One median delay per zone says nothing about the spread: in SF about 1 in 4 priority 3
+# calls waits more than 8 minutes for the first unit, but the median model calls 99% of
+# the city covered. So instead of one delay we use K equally likely delays taken from the
+# real 2023-2024 calls (call-level residuals: real first-unit time - factor * drive time).
+# A call is covered in scenario k if delay_k + factor * drive <= threshold, and a
+# placement's score is the average over scenarios, i.e. the expected share of calls reached
+# in time. Each (zone, scenario) pair is just another demand row with weight w / K, so every
+# method (and the ILP) runs unchanged on the stacked rows.
+
+def delay_scenarios(residuals, k: int = 50, max_min: float = 60.0) -> np.ndarray:
+    """K equally likely delays: the (i + 0.5) / K quantiles of the call-level residuals."""
+    r = np.asarray(residuals, float)
+    r = r[np.isfinite(r) & (r <= max_min)]
+    if len(r) < k:
+        raise ValueError(f"need at least {k} calls with real times for {k} delay scenarios")
+    return np.quantile(r, (np.arange(k) + 0.5) / k)
+
+
+def scenario_rows(drive: np.ndarray, delays, factor: float, threshold: float):
+    """Stack (zone, scenario) coverage rows, merging scenarios that give the same row.
+
+    drive is minutes[site, zone]. Returns (a, zone_idx, frac):
+        a[row, site]  bool, site reaches the zone within the threshold in that scenario
+        zone_idx[row] which zone the row belongs to
+        frac[row]     share of scenarios behind the row (sums to 1 per zone)
+    Demand weights for any column of the zones table are then w[zone_idx] * frac.
+    """
+    drive = np.asarray(drive, float)
+    delays = np.asarray(delays, float)
+    budget = (threshold - delays) / factor          # drive minutes allowed in each scenario
+    rows, zone_idx, frac = [], [], []
+    for z in range(drive.shape[1]):
+        d = drive[:, z]
+        n_within = np.searchsorted(np.sort(d), budget, side="right")
+        for n in np.unique(n_within):
+            ks = np.flatnonzero(n_within == n)
+            rows.append(d <= budget[ks[0]])
+            zone_idx.append(z)
+            frac.append(len(ks) / len(delays))
+    return np.array(rows, dtype=bool), np.array(zone_idx), np.array(frac)
