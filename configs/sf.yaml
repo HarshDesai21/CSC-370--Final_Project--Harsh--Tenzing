@@ -34,6 +34,12 @@ speed_factor: 1.0               # scale OSM speeds (try 1.2 for lights-and-siren
 drive_cutoff_min: 60
 max_snap_m: 300                 # warn about zones whose centroid is farther than this from a road
 
+# Step 3b: drive time -> response time (call received -> on scene)
+# response = delay + factor * drive, fitted on train-year zones (see emc/model/calibration.py)
+response_model: calibrated      # calibrated | drive (raw free-flow drive time, old behaviour)
+calibration_target: first_unit  # first_unit (idle unit, no busy effects) | first_amb
+calibration_min_calls: 20       # only zones with at least this many priority 3 calls are fitted
+
 # Step 4: methods
 fairness_lambda: 1.0            # penalty weight per point of shortfall, per neighborhood
 fairness_min_level: 0.8         # every neighborhood should have 80% of its calls covered
