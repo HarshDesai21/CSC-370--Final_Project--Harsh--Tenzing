@@ -36,11 +36,15 @@ max_snap_m: 300                 # warn about zones whose centroid is farther tha
 
 # Step 3b: drive time -> response time (call received -> on scene)
 # response = delay + factor * drive, fitted on train-year zones (see emc/model/calibration.py)
-response_model: calibrated      # calibrated | drive (raw free-flow drive time, old behaviour)
+coverage_model: expected        # expected (delay scenarios) | median (one median delay) | drive (raw drive time)
+delay_scenarios: 20             # equally likely delays from real train-year calls (expected coverage)
 calibration_target: first_unit  # first_unit (idle unit, no busy effects) | first_amb
 calibration_min_calls: 20       # only zones with at least this many priority 3 calls are fitted
 
 # Step 4: methods
 fairness_lambda: 1.0            # penalty weight per point of shortfall, per neighborhood
-fairness_min_level: 0.8         # every neighborhood should have 80% of its calls covered
-price_of_fairness_levels: [0.0, 0.5, 0.6, 0.7, 0.8, 0.9]
+fairness_min_level: 0.5         # every neighborhood should expect at least 50% of its calls reached in time
+# (expected coverage tops out near 85% even with every site open)
+price_of_fairness_levels: [0.0, 0.2, 0.3, 0.4, 0.5, 0.6]
+price_of_fairness_time_limit: 120   # seconds per exact solve; best placement found is kept
+
