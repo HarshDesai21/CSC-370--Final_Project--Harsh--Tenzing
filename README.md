@@ -23,6 +23,7 @@ src/emc/        project package
   simulation/   nearest-free-ambulance replay of test-year calls
   viz/          maps for the demo
 scripts/        command-line entry points (run in order)
+demo/           3D map demo (static page; data file made by scripts/06_build_demo.py)
 tests/          small unit tests on toy instances
 results/        figures and tables for the report
 report/         final write-up
@@ -45,7 +46,9 @@ python scripts/03_build_travel_times.py --city sf     # step 3: OSMnx drive time
 python scripts/04_run_methods.py   --city sf --quick --p 20   # step 4: quick check of every method (~1 min)
 python scripts/04_run_methods.py   --city sf --seeds 5        # step 4: full comparison for all p in the config
 python scripts/04_run_methods.py   --city sf --seeds 5 --threshold 10   # optional: 10-minute sensitivity run (files get _t10)
-python scripts/05_simulate.py      --city sf
+python scripts/05_simulate.py      --city sf                  # step 5: replay 2025 calls with busy ambulances (~1 min)
+python scripts/06_build_demo.py    --city sf                  # step 6: data file for the 3D map demo
+python -m http.server -d demo 8000                            # open http://localhost:8000 (or double-click demo/index.html)
 ```
 
 Train (fit demand) on 2023-2024 calls, test on 2025 calls.
@@ -66,6 +69,10 @@ What each step makes:
 | 4 | `results/tables/sf_price_of_fairness.csv` | exact ILP coverage when every neighborhood must reach 20-60% |
 | 4 | `results/tables/sf_day_night.csv` | one fixed placement vs. separate day and night placements |
 | 4 | `results/tables/sf_traces.csv`, `sf_placements.json` | convergence curves and chosen sites, for plots and the map demo |
+| 5 | `results/tables/sf_simulation.csv` | per placement: static expected coverage vs. simulated coverage with busy ambulances, median/p90 response, how often the nearest ambulance was busy, utilization |
+| 5 | `results/tables/sf_simulation_neighborhoods.csv` | simulated and static coverage per placement x neighborhood |
+| 5 | `data/interim/sf_sim_calls.parquet` | every simulated 2025 call (which ambulance went, response time), used by step 6 |
+| 6 | `demo/data/sf_demo.js` | everything the map demo shows, in one file |
 
 Notes:
 - Methods live in `src/emc/methods/`: greedy, hill climbing (steepest swap, random restarts),
@@ -98,6 +105,27 @@ Notes:
 - `03_build_travel_times.py --reuse` skips the road network and only redoes the calibration.
 - If OpenStreetMap can't be reached, `03_build_travel_times.py --straight-line` writes a rough
   crow-flies matrix so the later steps still run. Don't report numbers from it.
+- Simulation (step 5): the static model assumes the nearest ambulance is always home. Step 5
+  replays every 2025 call in time order; each call takes the nearest FREE ambulance, which
+  then stays busy for the real time that call's ambulance was tied up (on scene -> available,
+  `amb_busy_min` from step 1, median about an hour). Delays come from the same 20 scenarios as
+  step 4. It compares today's stations, the optimized and fair placements, and the best p of
+  today's stations, for every p in step 4. Simplifications: one ambulance per site
+  (`--units-per-site 2` to try two), ambulances are back at their site the moment they free
+  up, and nobody repositions idle ambulances.
+- Reading the simulation: the static model is calibrated to the first unit on scene (engines
+  included), while the simulation only has ambulances. So simulated numbers sit between the
+  real 2025 first-unit share and the real first-ambulance share (both in
+  `results/tables/sf_calls_by_year.csv`). Use it to compare placements with each other, and to
+  see how much a small fleet loses once ambulances are busy.
+- Station 51 (Presidio) isn't in the city facilities dataset, so step 1 adds it by hand
+  (`EXTRA_STATIONS` in `src/emc/data/download.py`). Today's stations are therefore 44 sites
+  (42 numbered stations + 49 + 51; the fireboat, 35, is excluded).
+- Map demo (step 6): `demo/` is a static page (deck.gl + MapLibre from a CDN, no build step).
+  It tells the story in chapters: where the calls are, today's stations, optimized and fair
+  placements, a smaller fleet, and an animated replay of the busiest 2025 day. Arrow keys move
+  between chapters, space plays the day. It needs internet for the libraries and the dark
+  basemap (CARTO); without the basemap it still works on a plain dark background.
 - `python -m pytest` runs the toy tests (no internet needed).
 
 ## Contributions and commit convention
@@ -122,6 +150,7 @@ Example commit message:
 - [x] Demand zones and candidate sites
 - [x] Drive-time matrix
 - [x] Methods
-- [ ] Simulation
+- [x] Simulation
 - [ ] Seattle
-- [ ] Map demo and report
+- [x] Map demo
+- [ ] Report
