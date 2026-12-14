@@ -47,10 +47,12 @@ def build_grid_zones(calls: pd.DataFrame, cell_m: int = 500, origin=None) -> pd.
         zone_id, row, col, lat, lon              cell id, grid position, cell centroid
         train_calls, test_calls                  demand weights for fitting / evaluation
         train_day, train_night, test_day, test_night   same, split by time of day
-        train_p3                                 priority 3 (lights and sirens) train calls
+        train_p3, test_p3                        priority 3 (lights and sirens) train / test calls
         neighborhood, station_area               most common value among the zone's calls
         train_p3_first_unit_med                  median real minutes (received -> first unit on
                                                  scene) for train priority 3 calls, if available
+        test_p3_first_unit_med                   same for test calls (only to check the step 3 fit)
+        train_p3_first_amb_med, test_p3_first_amb_med   same for the first ambulance
 
     `origin` is (lat0, lon0), the grid's lower-left corner. It defaults to the min
     lat/lon of the calls (pass the city bbox corner to get the same grid every run).
@@ -75,17 +77,20 @@ def build_grid_zones(calls: pd.DataFrame, cell_m: int = 500, origin=None) -> pd.
     df["test_day"] = (is_test & is_day).astype(int)
     df["test_night"] = (is_test & ~is_day).astype(int)
     df["train_p3"] = (is_train & pr.eq(3)).astype(int)
+    df["test_p3"] = (is_test & pr.eq(3)).astype(int)
 
     count_cols = ["train_calls", "test_calls", "train_day", "train_night",
-                  "test_day", "test_night", "train_p3"]
+                  "test_day", "test_night", "train_p3", "test_p3"]
     g = df.groupby(["row", "col"])
     zones = g[count_cols].sum()
     for col in ("neighborhood", "station_area"):
         if col in df:
             zones[col] = g[col].agg(_mode)
-    if "first_unit_min" in df:
-        p3 = df[is_train & pr.eq(3)]
-        zones["train_p3_first_unit_med"] = p3.groupby(["row", "col"])["first_unit_min"].median()
+    for split, mask in (("train", is_train), ("test", is_test)):
+        p3 = df[mask & pr.eq(3)]
+        for src, name in (("first_unit_min", "first_unit"), ("first_amb_min", "first_amb")):
+            if src in df:
+                zones[f"{split}_p3_{name}_med"] = p3.groupby(["row", "col"])[src].median()
     zones = zones.reset_index().sort_values(["row", "col"]).reset_index(drop=True)
 
     zones["lat"], zones["lon"] = to_latlon((zones["col"] + 0.5) * cell_m,
