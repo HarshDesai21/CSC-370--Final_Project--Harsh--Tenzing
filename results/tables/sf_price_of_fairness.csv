@@ -1,31 +1,31 @@
 p,min_level,feasible,status,train_cov,test_cov,worst_nbhd_test,worst_nbhd,nbhd_below_min,test_mean_min,test_p90_min
-10,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.721641484245318,5.294968844553648
-10,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.1578611562908914,5.305233508844561
-10,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.5863818096331297,5.26482597144428
-10,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.2591461328720572,4.767508121707377
-10,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.8406648555394725,4.112288900707112
-10,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,4.683886589165914,6.407390970073016
-15,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.762254286730792,4.447458059244566
-15,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.5353177137655765,4.047736075005796
-15,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.319613357895461,4.79513713783432
-15,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.703948286121573,4.235183459469078
-15,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.37387196742758,3.789280064256083
-15,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,4.223793237721524,6.269226185656149
-20,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.4473283665839274,3.9033481875551783
-20,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.3898693073119905,3.7626149787213494
-20,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.923292447162658,4.542913814664317
-20,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.2112634658003527,3.6503522879800343
-20,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.0499488051331083,3.476284891776646
-20,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,3.0633645435317978,4.391224987141587
-25,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.21057960217508,3.583465596906483
-25,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.076638638200439,3.642163737245352
-25,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.7943932521507433,4.397757674477704
-25,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,1.8728318183054804,3.270585188242023
-25,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.012564428003096,3.433674589927844
-25,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.7387767761033155,3.9439304844421605
-30,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,1.6876827553919769,3.034785717336369
-30,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,1.8694191774932667,3.1397547242702917
-30,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.712119018888458,4.397757674477704
-30,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,1.84104042461971,3.2396878293449163
-30,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,1.8771473676567965,3.2030936273357384
-30,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0,2.7603050226330694,4.0699865042599095
+10,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9149874201664409,0.9162764720284,0.0,Treasure Island,12.0,6.949713072573239,7.916776804684787
+10,0.5,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+10,0.6,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+10,0.7,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+10,0.8,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+10,0.9,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+15,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9804412618540739,0.9803219488309463,0.0,Lincoln Park,5.0,6.832991780579182,7.781850460929284
+15,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9737758854267466,0.9745608397600686,0.5984990619136961,Presidio,4.0,6.821315199123472,7.823361503753446
+15,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9696071221211535,0.9713933774023749,0.651031894934334,Presidio,4.0,6.759866653110033,7.828856857918542
+15,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9577511128314302,0.957728914187783,0.7634293845606546,Bernal Heights,4.0,6.8698321643745315,7.82604647021047
+15,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9450512870137411,0.9441333088505325,0.8001949317738791,Potrero Hill,0.0,6.984569009864489,7.864326562412373
+15,0.9,False,The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None),,,,,,,
+20,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.544159153756288,7.512824757411249
+20,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.593243922933529,7.621494432013272
+20,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.672263123064316,7.654957028072753
+20,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983933161953727,0.9624786810687891,Inner Sunset,0.0,6.5588572935001315,7.523884480905348
+20,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.644433514451701,7.654957028072753
+20,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),0.9986878265918328,0.9983856653201126,0.9624786810687891,Inner Sunset,0.0,6.55733687839867,7.5159615708341585
+25,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.54860200556517,7.575913376089726
+25,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.632200212183365,7.654957028072753
+25,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.581841904070299,7.609678425188147
+25,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.650032692447384,7.527099898601758
+25,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.658509140293696,7.654957028072753
+25,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.565044544461193,7.557305006428438
+30,0.0,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.484304570612951,7.574787587676237
+30,0.5,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.623952549853843,7.654957028072753
+30,0.6,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.449635878841958,7.606664704050516
+30,0.7,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.619025828516364,7.509414156904592
+30,0.8,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,0.9999923491247399,0.9795918367346939,Lincoln Park,0.0,6.577793425867178,7.552592416184343
+30,0.9,True,Optimization terminated successfully. (HiGHS Status 7: Optimal),1.0,1.0,1.0,Bayview Hunters Point,0.0,6.55731799516634,7.535614165039671
