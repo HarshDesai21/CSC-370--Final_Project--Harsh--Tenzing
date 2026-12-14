@@ -21,7 +21,7 @@ train_years: [2023, 2024]
 test_years: [2025]
 grid_cell_m: 500                # demand zone size
 coverage_minutes: 8
-p_values: [10, 15, 20, 25, 30]
+p_values: [25, 41, 44, 47]
 stations_file: data/external/sf_stations.csv
 
 # Step 2: demand zones and candidate sites
@@ -44,7 +44,10 @@ calibration_min_calls: 20       # only zones with at least this many priority 3 
 # Step 4: methods
 fairness_lambda: 1.0            # penalty weight per point of shortfall, per neighborhood
 fairness_min_level: 0.5         # every neighborhood should expect at least 50% of its calls reached in time
-# (expected coverage tops out near 85% even with every site open)
+                                # (expected coverage tops out near 85% even with every site open)
 price_of_fairness_levels: [0.0, 0.2, 0.3, 0.4, 0.5, 0.6]
 price_of_fairness_time_limit: 120   # seconds per exact solve; best placement found is kept
 
+# Step 5: simulation (replay 2025 calls with busy ambulances)
+sim_reps: 3                     # replays per placement (random delays from the 20 scenarios)
+sim_default_service_min: 60     # busy minutes per call if the data has no real busy times (old step 1 downloads)
