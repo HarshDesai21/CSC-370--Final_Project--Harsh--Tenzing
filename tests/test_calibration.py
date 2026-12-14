@@ -3,8 +3,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from emc.model.calibration import (apply_response_model, calibration_table, fit_response_model,
-                                   score_fit, weighted_median)
+from emc.model.calibration import (apply_response_model, calibration_table, delay_scenarios,
+                                   fit_response_model, scenario_rows, score_fit, weighted_median)
+from emc.model.coverage import covered_demand
 
 
 def test_weighted_median():
@@ -51,3 +52,23 @@ def test_calibration_table_filters_small_zones():
 def test_too_few_zones():
     with pytest.raises(ValueError):
         fit_response_model([1, 2], [5, 6])
+
+
+def test_delay_scenarios_are_quantiles():
+    d = delay_scenarios(np.arange(50.0), k=4)
+    assert np.allclose(d, np.quantile(np.arange(50.0), [0.125, 0.375, 0.625, 0.875]))
+
+
+def test_scenario_rows_expected_coverage():
+    # 2 sites x 2 zones; zone 0 is 1 min from site 0, zone 1 is 3 min from site 1
+    drive = np.array([[1.0, 9.0],
+                      [9.0, 3.0]])
+    delays = [2.0, 4.0, 6.0, 8.0]          # 4 equally likely delays, threshold 8
+    a, zi, frac = scenario_rows(drive, delays, factor=1.0, threshold=8.0)
+    w = np.array([10.0, 10.0])
+    ww = w[zi] * frac
+    assert np.allclose(np.bincount(zi, weights=frac), [1, 1])
+    # zone 0 reached when delay <= 7 (3 of 4), zone 1 when delay <= 5 (2 of 4)
+    assert np.isclose(covered_demand([0, 1], a, ww), (10 * 0.75 + 10 * 0.5) / 20)
+    assert np.isclose(covered_demand([0], a, ww), 0.75 / 2)
+    assert len(a) == 4                      # equal scenarios were merged (2 rows per zone)
