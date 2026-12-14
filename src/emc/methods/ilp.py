@@ -3,7 +3,12 @@
     max  sum_i w_i y_i
     s.t. y_i <= sum_{j: a_ij} x_j        zone i counts as covered only if a chosen site reaches it
          sum_j x_j = p
-         x, y binary
+         x binary, 0 <= y <= 1
+
+y can stay continuous: once x is fixed, setting y_i = 1 for every covered zone is always
+best (it raises the objective and only helps the group floors), so the relaxed y is
+still exact, and HiGHS only has to branch on the site variables. This matters once each
+zone is split into delay-scenario rows (thousands of y's).
 
 With `groups` and `min_level`, every group (neighborhood) must also reach that coverage:
     sum_{i in g} w_i y_i >= min_level * sum_{i in g} w_i
@@ -51,7 +56,8 @@ def solve_ilp(a, w, p, time_limit: int = 300, groups=None, min_level=None, allow
             cons.append(LinearConstraint(np.array(rows), np.array(lbs), np.inf))
 
     ub = np.concatenate([site_ok.astype(float), np.ones(nz)])
-    res = milp(c, constraints=cons, integrality=np.ones(n_sites + nz), bounds=Bounds(0, ub),
+    integrality = np.concatenate([np.ones(n_sites), np.zeros(nz)])   # only x is integer
+    res = milp(c, constraints=cons, integrality=integrality, bounds=Bounds(0, ub),
                options={"time_limit": time_limit})
     if status_out is not None:
         status_out.update(status=res.message, success=bool(res.success),
