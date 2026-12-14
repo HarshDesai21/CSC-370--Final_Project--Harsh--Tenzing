@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every Minute Counts · Ambulance placement in San Francisco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<link href="style.css" rel="stylesheet">
+</head>
+<body>
+<div id="map" aria-label="3D map of San Francisco"></div>
+<div class="vignette"></div>
+
+<!-- intro -->
+<section id="intro" class="intro">
+  <div class="intro-inner">
+    <div class="eyebrow">Machine Reasoning · Final project</div>
+    <h1>Every <span class="grad">minute</span> counts</h1>
+    <p class="lede">Where should San Francisco's ambulances wait so that more 911 medical calls are
+      reached within <b>8 minutes</b>? We replayed <b id="intro-calls">every 2025 call</b> to find out.</p>
+    <div class="intro-actions">
+      <button id="btn-tour" class="btn primary">Start the tour <span aria-hidden="true">→</span></button>
+      <button id="btn-explore" class="btn ghost">Explore the map</button>
+    </div>
+    <div class="byline">Harsh Desai &amp; Tenzing Dhendup Dorji</div>
+  </div>
+</section>
+
+<!-- brand -->
+<header class="brand glass hidden" id="brand">
+  <div class="logo" aria-hidden="true"><span></span></div>
+  <div>
+    <div class="brand-title">Every Minute Counts</div>
+    <div class="brand-sub">Ambulance placement · San Francisco · <span id="brand-day"></span></div>
+  </div>
+  <button class="btn small primary" id="btn-mode">Explore</button>
+</header>
+
+<nav class="viewseg glass hidden" id="viewbar" aria-label="View">
+  <div class="seg" id="view-seg">
+    <button data-v="3d" class="on">3D story</button>
+    <button data-v="map">Street map</button>
+    <button data-v="compare">Compare</button>
+  </div>
+</nav>
+
+<!-- story -->
+<aside class="story glass hidden" id="story">
+  <div class="story-progress" id="story-progress"></div>
+  <div class="chapter" id="chapter">
+    <div class="chapter-num" id="ch-num"></div>
+    <h2 id="ch-title"></h2>
+    <p id="ch-text"></p>
+  </div>
+  <div class="story-nav">
+    <button class="btn small ghost" id="btn-prev" aria-label="Previous chapter">←</button>
+    <button class="btn small ghost" id="btn-skip">Explore freely</button>
+    <button class="btn small primary" id="btn-next">Next →</button>
+  </div>
+</aside>
+
+<!-- KPIs and charts -->
+<aside class="panel hidden" id="panel">
+  <div class="glass card kpis">
+    <div class="kpi-head">
+      <span class="dot" id="kpi-dot"></span><span id="kpi-title">Today's stations</span>
+    </div>
+    <div class="hero">
+      <div class="hero-num"><span id="kpi-sim">0</span><small>%</small></div>
+      <div class="hero-label">of 2025 calls reached within <b>8 min</b><br><span class="muted">simulated, ambulances get busy</span></div>
+    </div>
+    <div class="delta" id="kpi-delta"></div>
+    <div class="kpi-grid">
+      <div><div class="kpi-v" id="kpi-static">–</div><div class="kpi-l">expected (static model)</div></div>
+      <div><div class="kpi-v" id="kpi-p90">–</div><div class="kpi-l">90% of calls reached within</div></div>
+      <div><div class="kpi-v" id="kpi-worst">–</div><div class="kpi-l" id="kpi-worst-name">worst neighborhood</div></div>
+      <div><div class="kpi-v" id="kpi-busy">–</div><div class="kpi-l">calls whose nearest ambulance was busy</div></div>
+    </div>
+  </div>
+  <div class="glass card" id="card-curve">
+    <div class="card-title">How many ambulances do we need?</div>
+    <div class="card-sub">Share of calls reached in 8 min, best placement for each fleet size</div>
+    <div id="curve" class="chart"></div>
+  </div>
+  <div class="glass card" id="card-nbhd">
+    <div class="card-title">Neighborhoods left behind</div>
+    <div class="card-sub">10 lowest neighborhoods, simulated share reached in 8 min. Tick = today's stations.</div>
+    <div id="nbhd" class="bars"></div>
+  </div>
+</aside>
+
+<!-- compare panel -->
+<aside class="panel cmp hidden" id="compare-panel">
+  <div class="glass card">
+    <div class="card-title">Today's stations vs.</div>
+    <div class="seg small" id="cmp-target"></div>
+    <div class="cmp-head"><span></span><span>Today</span><span>New</span><span>Change</span></div>
+    <div id="cmp-kpis"></div>
+    <div class="cmp-moves" id="cmp-moves"></div>
+  </div>
+  <div class="glass card cmp-card">
+    <div class="card-title">Change by neighborhood</div>
+    <div class="card-sub">Simulated share of calls reached in 8 min. Click a row to zoom to it.</div>
+    <div class="seg small" id="cmp-sort"><button data-s="change" class="on">Biggest gain</button><button data-s="today">Worst today</button><button data-s="name">A-Z</button></div>
+    <div class="cmp-nb head"><span class="name">Neighborhood</span><span class="v">Today</span><span class="v">New</span><span></span><span class="v">Δ pts</span></div>
+    <div id="cmp-list"></div>
+  </div>
+</aside>
+
+<!-- bottom dock -->
+<footer class="dock glass hidden" id="dock">
+  <div class="seg" id="scenario-seg" role="tablist" aria-label="Placement"></div>
+  <div class="live" id="live">
+    <button class="btn icon" id="btn-play" aria-label="Play or pause the day">▶</button>
+    <div class="clock"><span id="clock">00:00</span><small id="clock-day"></small></div>
+    <input type="range" id="scrub" min="0" max="1440" step="1" value="0" aria-label="Time of day">
+    <div class="live-stats">
+      <div><b id="live-calls">0</b><span>calls</span></div>
+      <div><b id="live-ontime">–</b><span>in 8 min</span></div>
+      <div><b id="live-busy">0</b><span>busy</span></div>
+    </div>
+    <div class="speed" id="speed" role="group" aria-label="Speed">
+      <button data-speed="5">5×</button><button data-speed="15" class="on">15×</button><button data-speed="45">45×</button>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+</footer>
+
+<div class="toggles glass hidden" id="toggles">
+  <label><input type="checkbox" id="t-columns" checked> Blocks</label>
+  <label><input type="checkbox" id="t-nbhd" checked> Neighborhoods</label>
+  <label><input type="checkbox" id="t-sites" checked> Ambulances</label>
+  <button class="btn small ghost" id="btn-table">Table</button>
+</div>
+
+<div class="modal hidden" id="table-modal" role="dialog" aria-label="All placements">
+  <div class="glass card modal-card">
+    <div class="card-title">All placements compared</div>
+    <table id="table"></table>
+    <button class="btn small ghost" id="btn-close-table">Close</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@9.4.2/dist.min.js"></script>
+<script src="data/sf_demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
