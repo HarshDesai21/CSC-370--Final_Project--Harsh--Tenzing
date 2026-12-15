@@ -6,7 +6,7 @@
 <title>Every Minute Counts · Ambulance placement in San Francisco</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=League+Gothic&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
 <link href="style.css" rel="stylesheet">
 </head>
@@ -17,15 +17,19 @@
 <!-- intro -->
 <section id="intro" class="intro">
   <div class="intro-inner">
-    <div class="eyebrow">Machine Reasoning · Final project</div>
-    <h1>Every <span class="grad">minute</span> counts</h1>
-    <p class="lede">Where should San Francisco's ambulances wait so that more 911 medical calls are
-      reached within <b>8 minutes</b>? We replayed <b id="intro-calls">every 2025 call</b> to find out.</p>
+    <div class="tracked eyebrow">San Francisco <span>·</span> 911 medical response</div>
+    <h1 class="headline" aria-label="Every minute counts">
+      <span class="w" style="--d:0">Every</span>
+      <span class="w hl2" style="--d:1">minute</span>
+      <span class="w" style="--d:2">counts</span>
+    </h1>
+    <p class="lede">Where should the city's ambulances wait so more people get help within
+      <b class="hl">8 minutes</b>? We replayed <b id="intro-calls">every 2025 call</b> to find out.</p>
     <div class="intro-actions">
-      <button id="btn-tour" class="btn primary">Start the tour <span aria-hidden="true">→</span></button>
-      <button id="btn-explore" class="btn ghost">Explore the map</button>
+      <button id="btn-tour" class="btn primary big">Start the tour <span aria-hidden="true">→</span></button>
+      <button id="btn-explore" class="btn ghost big">Explore the map</button>
     </div>
-    <div class="byline">Harsh Desai &amp; Tenzing Dhendup Dorji</div>
+  <div class="tracked byline">Harsh Desai <span>·</span> Tenzing Dhendup Dorji</div>
   </div>
 </section>
 
@@ -115,7 +119,7 @@
   <div class="seg" id="scenario-seg" role="tablist" aria-label="Placement"></div>
   <div class="live" id="live">
     <button class="btn icon" id="btn-play" aria-label="Play or pause the day">▶</button>
-    <div class="clock"><span id="clock">00:00</span><small id="clock-day"></small></div>
+    <div class="clock"><span class="sky" id="sky" aria-hidden="true"></span><span id="clock">00:00</span><small id="clock-day"></small></div>
     <input type="range" id="scrub" min="0" max="1440" step="1" value="0" aria-label="Time of day">
     <div class="live-stats">
       <div><b id="live-calls">0</b><span>calls</span></div>
