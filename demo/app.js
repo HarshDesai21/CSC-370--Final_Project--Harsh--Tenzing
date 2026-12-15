@@ -62,10 +62,11 @@
             glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
             light: {anchor: "viewport", color: "#ffffff", intensity: 0.35}, layers: L};
   }
+  // every view sits on the real city; its colors follow the time of day (see updateSky)
   const THEMES = {
-    dark: {bg: "#07080d", on: ["d-"], labels: false, label: ["#8e96ad", "#07080d"]},
-    compare: {bg: "#07080d", on: ["d-"], labels: true, label: ["#aab3cc", "#07080d"]},
-    city: {bg: "#efebe4", on: ["c-"], labels: true, label: ["#5d564d", "#efebe4"]},
+    dark: {bg: "#0a0f1f", on: ["c-"], labels: true, label: ["#c3cbe6", "#0a0f1f"]},
+    compare: {bg: "#0a0f1f", on: ["c-"], labels: true, label: ["#c3cbe6", "#0a0f1f"]},
+    city: {bg: "#0a0f1f", on: ["c-"], labels: true, label: ["#c3cbe6", "#0a0f1f"]},
   };
   let theme = "dark";
   function setTheme(t) {
@@ -80,6 +81,7 @@
     }
     map.setPaintProperty("l-place", "text-color", th.label[0]);
     map.setPaintProperty("l-place", "text-halo-color", th.label[1]);
+    lastSky = null;
   }
 
   // ---------- colors: diverging red <-> gray <-> blue on the chance of reaching a call in time
@@ -168,6 +170,7 @@
 
   // ---------- layers
   function layers(now) {
+    if (!$("intro").classList.contains("gone")) return layers3d(now);   // landing page: the 3D blocks over the night city
     if (state.view === "map") return layersMap(now);
     if (state.view === "compare") return layersCompare(now);
     return layers3d(now);
@@ -458,7 +461,8 @@
       const moving = movingAmbulances(T);
       L.push(new ScatterplotLayer({    // glow under each ambulance on a call
         id: "map-moving-glow", parameters: TOP, data: moving, getPosition: (d) => d.position, radiusUnits: "pixels",
-        getRadius: (d) => (d.onScene ? 16 + 6 * pulse : 14), getFillColor: (d) => (d.onScene ? [255, 170, 60, 90] : [255, 70, 70, 70]),
+        getRadius: (d) => (d.onScene ? 16 + 6 * pulse : 14) * (1.6 - 0.6 * daylight(T)),
+        getFillColor: (d) => (d.onScene ? [255, 170, 60, 90 + 90 * (1 - daylight(T))] : [255, 70, 70, 70 + 90 * (1 - daylight(T))]),
         updateTriggers: {getRadius: now, getFillColor: now},
       }));
       L.push(new SimpleMeshLayer({
@@ -581,6 +585,8 @@
     if (v === "map") {
       fly({longitude: -122.408, latitude: 37.781, zoom: 14.2, pitch: 62, bearing: -28}, 3000);   // downtown, SoMa, Tenderloin
       setScenario(state.scenario);
+      if (!state.sawDawn) { state.sawDawn = true; state.simT = 4.5 * 60; togglePlay(true); }   // start before sunrise
+      lastSky = null;
     } else {
       state.target ||= OPT || keys.find((k) => k !== CUR);
       fly({longitude: D.center[0] + 0.01, latitude: D.center[1], zoom: 12, pitch: 0, bearing: 0}, 2000);
@@ -643,7 +649,7 @@
     state.chapter = i;
     const ch = chapters[i];
     $("ch-num").textContent = `Chapter ${i + 1} of ${chapters.length}`;
-    $("ch-title").textContent = ch.title;
+    $("ch-title").innerHTML = ch.title.split(" ").map((w, j) => `<span class="w" style="--d:${j}">${esc(w)}</span>`).join(" ");
     $("ch-text").innerHTML = ch.text;
     const el = $("chapter"); el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap");
     [...$("story-progress").children].forEach((b, j) => b.classList.toggle("on", j <= i));
@@ -651,7 +657,7 @@
     setMode(ch.mode);
     setScenario(ch.scenario);
     fly(ch.view);
-    if (ch.mode === "live" && !state.playing) { state.simT = 7 * 60; togglePlay(true); }
+    if (ch.mode === "live" && !state.playing) { state.simT = 4.5 * 60; togglePlay(true); }   // watch the sun come up
   }
   function setMode(m) {
     state.mode = m;
@@ -691,6 +697,8 @@
     const s = S[state.scenario], k = s.kpi;
     $("kpi-title").textContent = s.title;
     tween("kpi-sim", 100 * k.sim, (v) => v.toFixed(1));
+    const hero = document.querySelector(".hero-num");
+    hero.classList.remove("flash"); void hero.offsetWidth; hero.classList.add("flash");
     tween("kpi-static", 100 * k.static, (v) => v.toFixed(1) + "%");
     tween("kpi-p90", k.p90, (v) => v.toFixed(1) + " min");
     tween("kpi-worst", 100 * k.worst, (v) => v.toFixed(0) + "%");
@@ -806,6 +814,55 @@
     $("live-busy").textContent = `${busyUnits().size}/${S[state.scenario].sites.length}`;
   }
 
+
+  // ---------- day and night on the street map, driven by the replay clock
+  // daylight 0 (night) .. 1 (day); sunrise ~6:00 and sunset ~20:00 (early May in SF)
+  const daylight = (T) => {
+    const h = (T / 60) % 24, ramp = (x, a, b) => Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return ramp(h, 5.2, 7.2) * (1 - ramp(h, 19.2, 21.0));
+  };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const toHex = (c) => "#" + c.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+  const PAL = {   // [night, day]
+    bg: ["#0a0f1f", "#efebe4"], water: ["#071630", "#9db6e3"], park: ["#0f2418", "#6f9a5c"], land: ["#13281b", "#9cc08a"],
+    rail: ["#2a3045", "#b8b0a5"], major: ["#d49a45", "#e8c79a"], mid: ["#4a4f66", "#e6dccd"], minor: ["#262b3d", "#f3eee6"],
+    b0: ["#1b2133", "#b9bcc4"], b1: ["#222a40", "#9ea3ae"], b2: ["#2a3350", "#8a909d"],
+    label: ["#c3cbe6", "#5d564d"], halo: ["#0a0f1f", "#efebe4"], rlabel: ["#9aa3c0", "#6b6258"],
+  };
+  const DUSK = hex("#ff9a62");
+  let lastSky = null;
+  function applySky(dl) {
+    const warm = 4 * dl * (1 - dl);                        // strongest half way through dawn and dusk
+    const c = (k, w = 0) => toHex(mix(mix(hex(PAL[k][0]), hex(PAL[k][1]), dl), DUSK, w * warm));
+    const set = (layer, prop, v) => map.getLayer(layer) && map.setPaintProperty(layer, prop, v);
+    set("bg", "background-color", c("bg", 0.35));
+    set("c-water", "fill-color", c("water", 0.25));
+    set("c-park", "fill-color", c("park", 0.1));
+    set("c-landcover", "fill-color", c("land", 0.1));
+    set("c-rail", "line-color", c("rail"));
+    set("c-roads", "line-color", ["match", ["get", "class"], ["motorway", "trunk"], c("major"),
+                                  ["primary", "secondary"], c("mid"), c("minor")]);
+    set("c-building-3d", "fill-extrusion-color", ["interpolate", ["linear"], ["get", "render_height"],
+                                                   0, c("b0", 0.3), 60, c("b1", 0.3), 200, c("b2", 0.3)]);
+    set("c-road-labels", "text-color", c("rlabel")); set("c-road-labels", "text-halo-color", c("halo"));
+    set("l-place", "text-color", c("label")); set("l-place", "text-halo-color", c("halo"));
+    map.setLight({anchor: "viewport", intensity: 0.15 + 0.3 * dl,
+                  color: toHex(mix([150, 170, 255], mix([255, 255, 255], DUSK, warm * 0.8), dl))});
+    document.body.classList.toggle("night", dl < 0.35);
+  }
+  function updateSky() {
+    const dl = daylight(state.simT), h = (state.simT / 60) % 24;
+    $("sky").className = "sky " + (dl > 0.85 ? "day" : dl > 0.05 ? "dusk" : "night");
+    $("sky").title = dl > 0.85 ? "Day" : dl > 0.05 ? (h < 12 ? "Sunrise" : "Sunset") : "Night";
+    if (!map.getLayer("bg")) return;
+    // the clock drives the light whenever it is on screen; otherwise (story chapters, compare) it is night
+    const clockOn = state.mode === "live" || $("live").classList.contains("on");
+    const onIntro = !$("intro").classList.contains("gone");
+    const target = state.view === "compare" || !clockOn || onIntro ? 0 : dl;
+    const q = Math.round(target * 60) / 60;
+    if (q !== lastSky) { lastSky = q; applySky(q); }
+  }
+
   // ---------- main loop
   let last = performance.now();
   function frame(now) {
@@ -818,6 +875,7 @@
       if (state.simT >= 1440) state.simT = 0;
     }
     if (state.mode === "live" || $("live").classList.contains("on")) updateLive();
+    updateSky();
     deckgl.setProps({layers: layers(now)});
     requestAnimationFrame(frame);
   }
@@ -889,7 +947,8 @@
 
   setScenario(CUR); renderLegend();
   state.mode = "demand";
-  fly({zoom: 11.4, pitch: 50, bearing: -30, spin: true}, 4000);
+  // landing page: the whole city as 3D blocks, slowly turning
+  fly({zoom: 11.7, pitch: 55, bearing: 20, spin: true}, 4000);
   requestAnimationFrame(frame);
   window.__emc = {state, goChapter, setScenario, togglePlay, map};   // handy from the browser console
 })();
